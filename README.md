@@ -1,0 +1,66 @@
+# Word Wizard
+
+A pixel art word-battle game. Every word you spell is a spell you cast: duel your way through a haunted library, one monster at a time.
+
+The whole game is one file, `index.html`. There is nothing to install or build.
+
+## Play it
+
+Once GitHub Pages is turned on for this repository (see below), the game is at:
+
+https://coriagabriel99.github.io/word-wizard/
+
+You can also download `index.html` and open it in a browser.
+
+## How to play
+
+- Tap letter tiles, or type them, to spell a word. Then cast it.
+- Rare letters and longer words hit harder.
+- Colored tiles carry magic: fire burns, ice freezes the enemy's next attack, storm boosts the whole word, and life heals you.
+- Words about an element, such as BLAZE, FROST, BOLT or HEAL, cast that element at double strength.
+- Most enemies are weak to one element, which doubles your damage.
+- After each win, choose an upgrade.
+
+There are three difficulty levels:
+
+| Level | Shortest word | Tiles |
+|---|---|---|
+| Apprentice | 3 letters | 7 |
+| Wizard | 4 letters | 8 |
+| Archmage | 5 letters | 9 |
+
+## Daily challenge
+
+Five levels a day: four monsters and a boss. Everyone who plays on the same date gets the same monsters and draws tiles from the same sequence.
+
+- Words need 4 letters or more. You get 8 tiles, 60 HP and 2 hints, with no upgrades.
+- Points: every point of damage you deal, plus the HP you have left each time you clear a level.
+- One try a day. A new challenge starts at midnight on your device.
+
+## Saving and leaderboards
+
+| Feature | On GitHub Pages | As a Claude artifact |
+|---|---|---|
+| Game saved after every turn | Yes, in the player's browser | Yes, in the browser and with the player's Claude sign-in |
+| Continue on another device | No | Yes |
+| Shared leaderboards | No | Yes |
+| Daily challenge with the same tiles for everyone | Yes | Yes |
+
+The shared leaderboards and saving across devices use storage that Claude provides to artifacts. A copy hosted on GitHub has no such storage, so those buttons do not appear there. Players can still compare daily challenge points by telling each other their scores.
+
+## Turn on GitHub Pages
+
+This repository starts private. On the GitHub Free plan, Pages needs a public repository.
+
+1. Make the repository public: **Settings**, then in **Danger Zone** click **Change visibility** and follow the prompts.
+2. Open **Settings**, then **Pages**.
+3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+4. Choose the **main** branch and the **/(root)** folder, then click **Save**.
+
+The site is public on the internet once it is published.
+
+## Credits
+
+- The dictionary is built from SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson, through the `wordlist-english` npm package. See http://wordlist.aspell.net/ for its copyright and license.
+- Fonts: Press Start 2P and VT323, loaded from Google Fonts.
+- Game built with Claude.
