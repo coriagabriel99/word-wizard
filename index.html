@@ -195,6 +195,8 @@ h1, h2 { font-weight: 700; letter-spacing: 0; }
 .tile.storm { box-shadow: inset 0 -5px 0 #d9b72f; }
 .tile.life { box-shadow: inset 0 -5px 0 #58b874; }
 .tile.frozen { box-shadow: inset 0 -5px 0 #8fa3bd; }
+.tile.frozen.stone { background: #cfc9bd; color: #7d776b; box-shadow: inset 0 -5px 0 #8f887a; }
+.tile.frozen.stone::after { content: "stone"; color: #5b554a; }
 .tile.used { box-shadow: none; border: 3px dashed var(--line); clip-path: none; }
 .cast { box-shadow: inset 0 -5px 0 #b9831a; padding-bottom: 18px; }
 .cast:disabled { box-shadow: none; }
@@ -343,12 +345,12 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     { k: 'imp', n: 'Ember Imp', hp: 22, atk: 3, weak: 'ice', d: 'Weak to ice.' },
     { k: 'troll', n: 'Moss Troll', hp: 30, atk: 4, regen: 2, weak: 'fire', d: 'Regrows 2 HP every turn. Weak to fire.' },
     { k: 'wraith', n: 'Frost Wraith', hp: 34, atk: 4, freezeTile: true, weak: 'fire', d: 'Freezes one of your tiles each turn. Weak to fire.' },
-    { k: 'golem', n: 'Grammar Golem', hp: 55, atk: 5, big: 3, bigHit: 'slams you', bigVerb: 'slams', bigName: 'slam', weak: 'storm', boss: true, d: 'Every third turn it slams for double damage. Weak to storm.' },
+    { k: 'golem', n: 'Grammar Golem', hp: 55, atk: 5, big: 3, bigHit: 'slams you', bigName: 'slam', stone: 2, weak: 'storm', boss: true, d: 'Every third turn its slam turns 2 of your tiles to stone for a turn. Weak to storm.' },
     { k: 'sprite', n: 'Thief Sprite', hp: 42, atk: 6, steal: true, weak: 'ice', d: 'Steals your most valuable tile each turn. Weak to ice.' },
     { k: 'djinn', n: 'Storm Djinn', hp: 48, atk: 5, ramp: true, weak: 'ice', d: 'Hits harder every turn. Weak to ice.' },
     { k: 'stone', n: 'Stone Sentinel', hp: 56, atk: 7, armor: 3, weak: 'storm', d: 'Armor blocks 3 damage from every word. Weak to storm.' },
     { k: 'scribe', n: 'Bone Scribe', hp: 60, atk: 7, drain: true, weak: 'life', d: 'Heals itself when it hurts you. Weak to life.' },
-    { k: 'dragon', n: 'Lexicon Dragon', hp: 110, atk: 8, big: 2, bigHit: 'breathes fire on you', bigVerb: 'breathes fire', bigName: 'fire breath', weak: 'ice', boss: true, d: 'Every other turn it breathes fire for double damage. Weak to ice.' }
+    { k: 'dragon', n: 'Lexicon Dragon', hp: 110, atk: 8, big: 2, bigHit: 'breathes fire on you', bigName: 'fire breath', scorch: 2, weak: 'ice', boss: true, d: 'Every other turn its fire breath burns up 2 of your unused tiles. Weak to ice.' }
   ];
 
   function buildFoe(t, hpMul, tier) {
@@ -393,12 +395,9 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     return buildFoe(FOES[pool[hash32(d * 7 + lv * 131) % pool.length]], DAILY.foeHp, 0);
   }
   // n is the enemy turn being asked about: e.turns once that turn has begun, e.turns + 1 before it.
-  // Bosses have a big attack that lands on every e.big-th turn and hits for double.
+  // Bosses have a special attack on every e.big-th turn: an ordinary hit, plus something done to your tiles.
   function bigTurn(e, n) { return !!e.big && n % e.big === 0; }
-  function foeAtk(e, n) {
-    var base = e.atk + (e.ramp ? Math.floor(n / 2) : 0);
-    return Math.max(0, (bigTurn(e, n) ? base * 2 : base) - S.ward);
-  }
+  function foeAtk(e, n) { return Math.max(0, e.atk + (e.ramp ? Math.floor(n / 2) : 0) - S.ward); }
 
   /* ---------- state ---------- */
   var MODES = [
@@ -1027,7 +1026,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     if (e.regen && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.regen);
 
     S.rack.forEach(function (t) { t.frozen = false; });
-    var lines = [];
+    var lines = [], big = false;
     if (e.frozen) {
       e.frozen = false;
       lines.push('The ' + e.n + ' is frozen solid and misses its turn.');
@@ -1035,8 +1034,9 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       render();
     } else {
       var dmg = foeAtk(e, e.turns);
+      big = bigTurn(e, e.turns);
       S.hp = Math.max(0, S.hp - dmg);
-      lines.push('The ' + e.n + ' ' + (bigTurn(e, e.turns) ? e.bigHit : 'hits you') + ' for ' + dmg + '.');
+      lines.push('The ' + e.n + ' ' + (big ? e.bigHit : 'hits you') + ' for ' + dmg + '.');
       if (e.drain && dmg > 0) { e.hp = Math.min(e.maxHp, e.hp + Math.ceil(dmg / 2)); lines.push('It drinks ' + Math.ceil(dmg / 2) + ' HP back.'); }
       if (e.steal && S.rack.length) {
         var bestT = S.rack[0];
@@ -1044,6 +1044,17 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
         S.rack = S.rack.filter(function (t) { return t !== bestT; });
         lines.push('It snatches your ' + bestT.ch.toUpperCase() + '.');
       }
+      if (big && e.scorch && S.rack.length) {
+        // the tiles still in the rack are the ones the word did not use
+        var burnt = [];
+        while (burnt.length < e.scorch && S.rack.length) {
+          var bt = pick(S.rack);
+          S.rack.splice(S.rack.indexOf(bt), 1);
+          burnt.push(bt.ch.toUpperCase());
+        }
+        lines.push('The fire burns up your ' + burnt.join(' and ') + '.');
+      }
+      if (big && e.stone) lines.push('It turns ' + e.stone + ' of your tiles to stone.');
       S.msg = lines.join(' ');
       render();
       if (dmg > 0) { floatText('\u2212' + dmg, 'you', 'hurt'); shake('wizG'); }
@@ -1056,6 +1067,15 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     if (e.freezeTile) {
       var open = S.rack.filter(function (t) { return !t.frozen; });
       if (open.length > 3) { pick(open).frozen = true; }
+    }
+    if (big && e.stone) {
+      // stone tiles are locked the same way frozen ones are, and come back after the enemy's next turn
+      var free = S.rack.filter(function (t) { return !t.frozen; });
+      for (var si = 0; si < e.stone && free.length > 4; si++) {
+        var st = pick(free);
+        st.frozen = true;
+        free.splice(free.indexOf(st), 1);
+      }
     }
     ensurePlayable(keep);
     S.busy = false;
@@ -1507,8 +1527,9 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
 
   function tileHTML(t, action, link) {
     link = !!link && !t.frozen;
-    var label = t.ch.toUpperCase() + ', ' + VAL[t.ch] + (VAL[t.ch] === 1 ? ' point' : ' points') + (t.el ? ', ' + t.el + ' tile' : '') + (t.frozen ? ', frozen' : '') + (link ? ', chain letter' : '');
-    return '<button class="tile' + (t.el ? ' ' + t.el : '') + (t.frozen ? ' frozen' : '') + (link ? ' link' : '') + '" data-a="' + action + '" data-id="' + t.id + '" aria-label="' + label + '"' +
+    var stone = t.frozen && !!S.enemy && !!S.enemy.stone;
+    var label = t.ch.toUpperCase() + ', ' + VAL[t.ch] + (VAL[t.ch] === 1 ? ' point' : ' points') + (t.el ? ', ' + t.el + ' tile' : '') + (t.frozen ? (stone ? ', turned to stone' : ', frozen') : '') + (link ? ', chain letter' : '');
+    return '<button class="tile' + (t.el ? ' ' + t.el : '') + (t.frozen ? ' frozen' : '') + (stone ? ' stone' : '') + (link ? ' link' : '') + '" data-a="' + action + '" data-id="' + t.id + '" aria-label="' + label + '"' +
       ((t.frozen || S.busy) ? ' disabled' : '') + '>' + t.ch + '<span class="v">' + VAL[t.ch] + '</span>' + (t.el ? '<span class="gem"></span>' : '') + '</button>';
   }
 
@@ -1583,7 +1604,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     if (e.frozen) status.push('frozen');
     var nt = e.turns + 1, bigNext = bigTurn(e, nt);
     var next = e.frozen ? (bigNext ? 'It is frozen and will miss its ' + e.bigName + '.' : 'It will miss its next attack.')
-      : bigNext ? '<b>Look out:</b> it ' + e.bigVerb + ' for ' + foeAtk(e, nt) + ' after your turn.'
+      : bigNext ? '<b>Look out:</b> its ' + e.bigName + ' lands after your turn, for ' + foeAtk(e, nt) + '.'
       : 'It attacks for ' + foeAtk(e, nt) + ' after your turn.' + (bigTurn(e, nt + 1) ? ' Its ' + e.bigName + ' comes the turn after.' : '');
 
     return '<div class="top"><h1>Word Wizard</h1><span>' + (S.day ? 'Daily ' + S.day.lv + ' of 5, ' + S.day.pts + ' points' : mode().n + ', duel ' + S.stage + (e.boss ? ' (boss)' : '')) + '</span>' + quitBtn() + '</div>' +
@@ -1617,7 +1638,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       '<li>Power words: a word about fire, ice, storms, or healing casts that element at double strength, even with plain tiles. Try BLAZE, FROST, BOLT, or HEAL.</li>' +
       '<li>Hitting an enemy with the element it is weak to doubles your damage.</li>' +
       '<li>Word chain: start a word with the last letter of the word you cast before it, and it deals double damage. After TROLL, a word that starts with L is doubled. The chain starts over with each new enemy.</li>' +
-      '<li>Bosses have a big attack that hits for double. The line under the monster warns you the turn before it lands, and a frozen boss misses it.</li>' +
+      '<li>Bosses have a special attack that messes with your tiles. The Grammar Golem\u2019s slam turns 2 of them to stone for a turn, and the Lexicon Dragon\u2019s fire breath burns up 2 of the tiles you did not use. You get a warning the turn before, and a frozen boss misses its turn.</li>' +
       '</ul></details>';
   }
 
