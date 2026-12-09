@@ -2,7 +2,7 @@
 
 A pixel art word-battle game. Every word you spell is a spell you cast: duel your way through a haunted library, one monster at a time.
 
-The whole game is one file, `index.html`. There is nothing to install or build.
+The game is two files: `index.html` (the game) and `words.js` (extra words it accepts). There is nothing to install or build.
 
 ## Play it
 
@@ -10,7 +10,7 @@ Once GitHub Pages is turned on for this repository (see below), the game is at:
 
 https://coriagabriel99.github.io/word-wizard/
 
-You can also download `index.html` and open it in a browser.
+You can also download both files into one folder and open `index.html` in a browser. The game still runs without `words.js`, with a smaller dictionary.
 
 ## How to play
 
@@ -27,7 +27,16 @@ There are three difficulty levels:
 |---|---|---|
 | Apprentice | 3 letters | 7 |
 | Wizard | 4 letters | 8 |
-| Archmage | 5 letters | 9 |
+| Archmage | 5 letters | 10 |
+
+## Dictionary
+
+The game accepts about 193,000 words of 3 to 10 letters.
+
+- It includes newer words (VLOG, HANGRY), gaming, film and fantasy terms (NOOB, JEDI, KAIJU), and YOLO.
+- Common swear words count. Slurs are refused, and so are sexual words and drug words.
+- Other chat and gaming abbreviations (LOL, OMG, NPC, RPG) are not accepted.
+- Hints only suggest everyday words.
 
 ## Daily challenge
 
@@ -62,5 +71,6 @@ The site is public on the internet once it is published.
 ## Credits
 
 - The dictionary is built from SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson, through the `wordlist-english` npm package. See http://wordlist.aspell.net/ for its copyright and license.
+- The extra words in `words.js` also draw on the Letterpress word list (https://github.com/atebits/Words), through the `word-list` npm package.
 - Fonts: Press Start 2P and VT323, loaded from Google Fonts.
 - Game built with Claude.
