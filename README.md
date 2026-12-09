@@ -20,7 +20,7 @@ You can also download both files into one folder and open `index.html` in a brow
 - Words about an element, such as BLAZE, FROST, BOLT or HEAL, cast that element at double strength.
 - Most enemies are weak to one element, which doubles your damage.
 - Word chain: start a word with the last letter of the word you cast before it, and it deals double damage. After TROLL, a word that starts with L is doubled. The chain starts over with each new enemy.
-- Bosses have a big attack that hits for double: the Grammar Golem slams every third turn and the Lexicon Dragon breathes fire every other turn. The game warns you the turn before, and a frozen boss misses it.
+- Bosses have a special attack that messes with your tiles. Every third turn the Grammar Golem's slam turns 2 of them to stone for a turn, and every other turn the Lexicon Dragon's fire breath burns up 2 of the tiles you did not use. The game warns you the turn before, and a frozen boss misses its turn.
 - After each win, choose an upgrade.
 
 There are three difficulty levels:
