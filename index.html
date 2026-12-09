@@ -96,6 +96,9 @@ button:disabled { cursor: not-allowed; }
 
 .foeinfo { margin: 10px 2px 0; font-size: 16px; color: var(--muted); }
 .foeinfo b { color: var(--ink); }
+.chainline { margin: 0 2px 10px; font-size: 16px; color: var(--muted); }
+.chainline .cl { display: inline-block; min-width: 1.5em; padding: 1px 4px 2px; text-align: center; background: var(--go); color: var(--go-ink); }
+.tile.link::after { content: "chain"; position: absolute; left: 0; right: 0; top: 3px; text-align: center; font: 700 9px "VT323", "Courier New", monospace; color: #8a5a00; text-transform: none; }
 .msg { margin: 6px 2px 12px; min-height: 1.4em; }
 
 /* composing stick: the word being spelled */
@@ -213,7 +216,8 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
 .card h2.sub { font-size: 14px; }
 .tile { font-size: clamp(15px, 4.6vw, 22px); }
 .tile .v { font: 400 15px "VT323", "Courier New", monospace; bottom: 5px; }
-.tile.frozen::after { font: 400 13px "VT323", "Courier New", monospace; }
+.tile.frozen::after, .tile.link::after { font: 400 13px "VT323", "Courier New", monospace; }
+.tile.link { box-shadow: inset 0 -5px 0 #b9831a, inset 0 0 0 3px var(--go); }
 .cast { font-size: 15px; line-height: 1.4; }
 .float { font-size: 18px; }
 .top span { margin-left: auto; }
@@ -242,7 +246,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
 }
 .who { font-size: 18px; }
 .who .num { font-size: 16px; }
-.foeinfo { font-size: 20px; }
+.foeinfo, .chainline { font-size: 20px; }
 .preview { font-size: 21px; }
 .stick .empty { font-size: 20px; }
 .btn { font-size: 20px; font-weight: 400; }
@@ -339,21 +343,17 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     { k: 'imp', n: 'Ember Imp', hp: 22, atk: 3, weak: 'ice', d: 'Weak to ice.' },
     { k: 'troll', n: 'Moss Troll', hp: 30, atk: 4, regen: 2, weak: 'fire', d: 'Regrows 2 HP every turn. Weak to fire.' },
     { k: 'wraith', n: 'Frost Wraith', hp: 34, atk: 4, freezeTile: true, weak: 'fire', d: 'Freezes one of your tiles each turn. Weak to fire.' },
-    { k: 'golem', n: 'Grammar Golem', hp: 55, atk: 5, plus: 1, weak: 'storm', boss: true, d: '' },
+    { k: 'golem', n: 'Grammar Golem', hp: 55, atk: 5, big: 3, bigHit: 'slams you', bigVerb: 'slams', bigName: 'slam', weak: 'storm', boss: true, d: 'Every third turn it slams for double damage. Weak to storm.' },
     { k: 'sprite', n: 'Thief Sprite', hp: 42, atk: 6, steal: true, weak: 'ice', d: 'Steals your most valuable tile each turn. Weak to ice.' },
     { k: 'djinn', n: 'Storm Djinn', hp: 48, atk: 5, ramp: true, weak: 'ice', d: 'Hits harder every turn. Weak to ice.' },
     { k: 'stone', n: 'Stone Sentinel', hp: 56, atk: 7, armor: 3, weak: 'storm', d: 'Armor blocks 3 damage from every word. Weak to storm.' },
     { k: 'scribe', n: 'Bone Scribe', hp: 60, atk: 7, drain: true, weak: 'life', d: 'Heals itself when it hurts you. Weak to life.' },
-    { k: 'dragon', n: 'Lexicon Dragon', hp: 110, atk: 8, plus: 2, weak: 'ice', boss: true, d: '' }
+    { k: 'dragon', n: 'Lexicon Dragon', hp: 110, atk: 8, big: 2, bigHit: 'breathes fire on you', bigVerb: 'breathes fire', bigName: 'fire breath', weak: 'ice', boss: true, d: 'Every other turn it breathes fire for double damage. Weak to ice.' }
   ];
 
   function buildFoe(t, hpMul, tier) {
     var e = {};
     Object.keys(t).forEach(function (k) { e[k] = t[k]; });
-    if (t.plus) {
-      e.minLen = S.minWord + t.plus;
-      e.d = 'Words under ' + e.minLen + ' letters deal half damage. Weak to ' + t.weak + '.';
-    }
     e.maxHp = Math.round(t.hp * hpMul * (1 + 1.3 * tier));
     e.hp = e.maxHp;
     e.atk = t.atk + 3 * tier;
@@ -392,7 +392,13 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     var pool = DAY_POOLS[lv - 1];
     return buildFoe(FOES[pool[hash32(d * 7 + lv * 131) % pool.length]], DAILY.foeHp, 0);
   }
-  function foeAtk(e) { return Math.max(0, e.atk + (e.ramp ? Math.floor(e.turns / 2) : 0) - S.ward); }
+  // n is the enemy turn being asked about: e.turns once that turn has begun, e.turns + 1 before it.
+  // Bosses have a big attack that lands on every e.big-th turn and hits for double.
+  function bigTurn(e, n) { return !!e.big && n % e.big === 0; }
+  function foeAtk(e, n) {
+    var base = e.atk + (e.ramp ? Math.floor(n / 2) : 0);
+    return Math.max(0, (bigTurn(e, n) ? base * 2 : base) - S.ward);
+  }
 
   /* ---------- state ---------- */
   var MODES = [
@@ -458,6 +464,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       rackSize: rackSize, quill: num(r.quill, 0, 6, 0), mastery: r.mastery === true, vowelMin: num(r.vowelMin, 2, 3, 2),
       elemChance: ec >= 0.4 ? 0.48 : ec >= 0.2 ? 0.24 : 0.12,
       hints: num(r.hints, 0, 999, 0), ward: num(r.ward, 0, 2, 0), orb: ELS.indexOf(r.orb) > -1 ? r.orb : null,
+      chain: !reward && typeof r.chain === 'string' && /^[a-z]$/.test(r.chain) ? r.chain : null,
       rack: rack,
       stats: { words: num(st.words, 0, 999999, 0), bestWord: cleanWord(st.bestWord), bestDmg: num(st.bestDmg, 0, 999999, 0), longest: cleanWord(st.longest) },
       foe: reward ? { hp: 0, burn: 0, frozen: false, turns: 0 }
@@ -505,6 +512,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       rackSize: S.rackSize, quill: S.quill, mastery: S.mastery, vowelMin: S.vowelMin,
       elemChance: S.elemChance,
       hints: S.hints, ward: S.ward, orb: S.orb || null,
+      chain: reward ? null : (S.chain || null),
       rack: S.rack.map(function (t) { return { ch: t.ch, el: t.el || null, frozen: !!t.frozen }; }),
       stats: { words: st.words, bestWord: st.bestWord, bestDmg: st.bestDmg, longest: st.longest },
       foe: reward ? { hp: 0, burn: 0, frozen: false, turns: 0 } : { hp: e.hp, burn: e.burn, frozen: !!e.frozen, turns: e.turns },
@@ -521,7 +529,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     S.stage = r.stage; S.wins = r.wins; S.newAsk = false;
     S.maxHp = r.maxHp; S.hp = r.hp;
     S.rackSize = r.rackSize; S.quill = r.quill; S.mastery = r.mastery; S.vowelMin = r.vowelMin; S.elemChance = r.elemChance;
-    S.hints = r.hints; S.ward = r.ward; S.orb = r.orb;
+    S.hints = r.hints; S.ward = r.ward; S.orb = r.orb; S.chain = r.chain;
     S.rack = r.rack.map(function (t) { return { id: ++uid, ch: t.ch, el: t.el, frozen: t.frozen }; });
     S.sel = [];
     S.stats = { words: r.stats.words, bestWord: r.stats.bestWord, bestDmg: r.stats.bestDmg, longest: r.stats.longest };
@@ -845,7 +853,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     S.rackSize = mode().rack; S.quill = 0; S.mastery = false; S.vowelMin = 2; S.elemChance = 0.12; S.hints = mode().hints; S.ward = 0;
     S.rack = []; S.sel = [];
     S.stats = { words: 0, bestWord: '', bestDmg: 0, longest: '' };
-    S.orb = null;
+    S.orb = null; S.chain = null;
     S.enemy = makeFoe(1);
     S.msg = 'An ' + S.enemy.n + ' blocks the library door. Spell a word to strike.';
     fillRack(); ensurePlayable();
@@ -931,7 +939,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     if (c.ice) res.notes.push('freezes its next attack');
     if (c.life) { res.heal = 3 * c.life; res.notes.push('heals you ' + res.heal); }
     if (e.weak && c[e.weak]) { total *= 2; res.notes.push('weak spot, double damage'); }
-    if (e.minLen && word.length < e.minLen) { total = Math.floor(total / 2); res.notes.push('too short, half damage'); }
+    if (S.chain && word.charAt(0) === S.chain) { total *= 2; res.chain = true; res.notes.push('word chain, double damage'); }
     if (e.armor) { total = Math.max(1, total - e.armor); res.notes.push('armor blocks ' + e.armor); }
     res.dmg = total;
     res.el = th || ELS.filter(function (k) { return c[k]; })[0] || null;
@@ -981,6 +989,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     S.rack = S.rack.filter(function (t) { return S.sel.indexOf(t.id) === -1; });
     S.sel = [];
     S.orb = ev.el;
+    S.chain = ev.word.charAt(ev.word.length - 1);
     S.stats.words++;
     if (ev.dmg > S.stats.bestDmg) { S.stats.bestDmg = ev.dmg; S.stats.bestWord = W; }
     if (W.length > S.stats.longest.length) S.stats.longest = W;
@@ -1025,9 +1034,9 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       S.msg = lines.join(' ');
       render();
     } else {
-      var dmg = foeAtk(e);
+      var dmg = foeAtk(e, e.turns);
       S.hp = Math.max(0, S.hp - dmg);
-      lines.push('The ' + e.n + ' hits you for ' + dmg + '.');
+      lines.push('The ' + e.n + ' ' + (bigTurn(e, e.turns) ? e.bigHit : 'hits you') + ' for ' + dmg + '.');
       if (e.drain && dmg > 0) { e.hp = Math.min(e.maxHp, e.hp + Math.ceil(dmg / 2)); lines.push('It drinks ' + Math.ceil(dmg / 2) + ' HP back.'); }
       if (e.steal && S.rack.length) {
         var bestT = S.rack[0];
@@ -1118,7 +1127,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     S.rackSize = DAILY.rack; S.quill = 0; S.mastery = false; S.vowelMin = 3; S.elemChance = DAILY.elem; S.hints = DAILY.hints; S.ward = 0;
     S.rack = []; S.sel = [];
     S.stats = { words: 0, bestWord: '', bestDmg: 0, longest: '' };
-    S.orb = null;
+    S.orb = null; S.chain = null;
     S.enemy = dailyFoe(d, 1);
     S.msg = 'Level 1 of 5: the ' + S.enemy.n + '. Every point of damage is a point for you.';
     fillRack(); ensurePlayable();
@@ -1139,7 +1148,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     S.rack.forEach(function (t) { t.frozen = false; });
     var keep = rackIds();
     fillRack(); ensurePlayable(keep);
-    S.orb = null;
+    S.orb = null; S.chain = null;
     S.msg = 'Level ' + done + ' cleared: +' + bonus + ' points for the HP you had left. Level ' + S.day.lv + ' of 5: the ' + S.enemy.n + '.';
     S.busy = false;
     persist();
@@ -1174,7 +1183,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     S.rack.forEach(function (t) { t.frozen = false; });
     var keep = rackIds();
     fillRack(); ensurePlayable(keep);
-    S.orb = null;
+    S.orb = null; S.chain = null;
     S.msg = (S.enemy.boss ? 'A boss appears: the ' : 'Next up: the ') + S.enemy.n + '.';
     S.phase = 'battle';
     persist();
@@ -1496,9 +1505,10 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
   /* ---------- rendering ---------- */
   function pct(a, b) { return Math.max(0, Math.min(100, (a / b) * 100)); }
 
-  function tileHTML(t, action) {
-    var label = t.ch.toUpperCase() + ', ' + VAL[t.ch] + (VAL[t.ch] === 1 ? ' point' : ' points') + (t.el ? ', ' + t.el + ' tile' : '') + (t.frozen ? ', frozen' : '');
-    return '<button class="tile' + (t.el ? ' ' + t.el : '') + (t.frozen ? ' frozen' : '') + '" data-a="' + action + '" data-id="' + t.id + '" aria-label="' + label + '"' +
+  function tileHTML(t, action, link) {
+    link = !!link && !t.frozen;
+    var label = t.ch.toUpperCase() + ', ' + VAL[t.ch] + (VAL[t.ch] === 1 ? ' point' : ' points') + (t.el ? ', ' + t.el + ' tile' : '') + (t.frozen ? ', frozen' : '') + (link ? ', chain letter' : '');
+    return '<button class="tile' + (t.el ? ' ' + t.el : '') + (t.frozen ? ' frozen' : '') + (link ? ' link' : '') + '" data-a="' + action + '" data-id="' + t.id + '" aria-label="' + label + '"' +
       ((t.frozen || S.busy) ? ' disabled' : '') + '>' + t.ch + '<span class="v">' + VAL[t.ch] + '</span>' + (t.el ? '<span class="gem"></span>' : '') + '</button>';
   }
 
@@ -1522,6 +1532,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       '<ul><li>Tap letter tiles to spell a word, then cast it.</li>' +
       '<li>Rare letters and longer words hit harder.</li>' +
       '<li>Colored tiles carry fire, ice, storm, or life magic.</li>' +
+      '<li>Word chain: start a word with the last letter of your last word for double damage.</li>' +
       '<li>After each win, choose an upgrade.</li></ul>' +
       '<h2 class="sub">Choose your difficulty</h2>' +
       '<div class="picks">' + MODES.map(function (m) {
@@ -1555,10 +1566,10 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     var e = S.enemy, ev = evaluate();
     var selTiles = S.sel.map(tileById);
     var stick = selTiles.length
-      ? selTiles.map(function (t) { return tileHTML(t, 'unpick'); }).join('')
+      ? selTiles.map(function (t, i) { return tileHTML(t, 'unpick', i === 0 && t.ch === S.chain); }).join('')
       : '<span class="empty">Tap letters below, or type them, to spell a word.</span>';
     var rack = S.rack.map(function (t) {
-      return S.sel.indexOf(t.id) > -1 ? '<span class="tile used" aria-hidden="true"></span>' : tileHTML(t, 'pick');
+      return S.sel.indexOf(t.id) > -1 ? '<span class="tile used" aria-hidden="true"></span>' : tileHTML(t, 'pick', !selTiles.length && t.ch === S.chain);
     }).join('');
 
     var preview;
@@ -1570,7 +1581,10 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     var status = [];
     if (e.burn > 0) status.push('burning for ' + e.burn + ' more ' + (e.burn === 1 ? 'turn' : 'turns'));
     if (e.frozen) status.push('frozen');
-    var next = e.frozen ? 'It will miss its next attack.' : 'It attacks for ' + foeAtk(e) + ' after your turn.';
+    var nt = e.turns + 1, bigNext = bigTurn(e, nt);
+    var next = e.frozen ? (bigNext ? 'It is frozen and will miss its ' + e.bigName + '.' : 'It will miss its next attack.')
+      : bigNext ? '<b>Look out:</b> it ' + e.bigVerb + ' for ' + foeAtk(e, nt) + ' after your turn.'
+      : 'It attacks for ' + foeAtk(e, nt) + ' after your turn.' + (bigTurn(e, nt + 1) ? ' Its ' + e.bigName + ' comes the turn after.' : '');
 
     return '<div class="top"><h1>Word Wizard</h1><span>' + (S.day ? 'Daily ' + S.day.lv + ' of 5, ' + S.day.pts + ' points' : mode().n + ', duel ' + S.stage + (e.boss ? ' (boss)' : '')) + '</span>' + quitBtn() + '</div>' +
       '<div class="scene">' + sceneSVG() +
@@ -1579,6 +1593,9 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       '</div>' +
       '<p class="foeinfo"><b>' + e.n + ':</b> ' + e.d + ' ' + next + '</p>' +
       '<p class="msg" aria-live="polite">' + S.msg + '</p>' +
+      '<p class="chainline">' + (S.chain
+        ? 'Word chain: start with <b class="cl">' + S.chain.toUpperCase() + '</b> for double damage.'
+        : 'Word chain: your first word starts the chain.') + '</p>' +
       '<div class="stick' + (S.rackSize >= 8 ? ' many' : '') + '" style="--cnt:' + S.rackSize + '" aria-label="Your word">' + stick + '</div>' +
       '<p class="preview" aria-live="polite">' + preview + '</p>' +
       '<div class="rack' + (S.rackSize >= 8 ? ' many' : '') + '" style="--cnt:' + S.rackSize + '" aria-label="Your letter tiles">' + rack + '</div>' +
@@ -1599,6 +1616,8 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       '<li><span class="dot" style="background:var(--life)"></span>Life tiles heal you for 3.</li>' +
       '<li>Power words: a word about fire, ice, storms, or healing casts that element at double strength, even with plain tiles. Try BLAZE, FROST, BOLT, or HEAL.</li>' +
       '<li>Hitting an enemy with the element it is weak to doubles your damage.</li>' +
+      '<li>Word chain: start a word with the last letter of the word you cast before it, and it deals double damage. After TROLL, a word that starts with L is doubled. The chain starts over with each new enemy.</li>' +
+      '<li>Bosses have a big attack that hits for double. The line under the monster warns you the turn before it lands, and a frozen boss misses it.</li>' +
       '</ul></details>';
   }
 
