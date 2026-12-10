@@ -33,9 +33,10 @@ There are three difficulty levels:
 
 ## Dictionary
 
-The game accepts about 193,000 words of 3 to 10 letters.
+The game accepts about 283,000 words of 3 to 10 letters.
 
 - It includes newer words (VLOG, HANGRY), gaming, film and fantasy terms (NOOB, JEDI, KAIJU), and YOLO.
+- Names count: US states, cities and towns around the world, countries, provinces, rivers, lakes, mountains, and people, peoples and places from history (IDAHO, PARIS, NILE, EVEREST, LINCOLN, AZTEC). A name of two words is spelled as one (NEWYORK, LASVEGAS). Names over 10 letters cannot be played.
 - Common swear words count. Slurs are refused, and so are sexual words and drug words.
 - Other chat and gaming abbreviations (LOL, OMG, NPC, RPG) are not accepted.
 - Hints only suggest everyday words.
@@ -74,5 +75,7 @@ The site is public on the internet once it is published.
 
 - The dictionary is built from SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson, through the `wordlist-english` npm package. See http://wordlist.aspell.net/ for its copyright and license.
 - The extra words in `words.js` also draw on the Letterpress word list (https://github.com/atebits/Words), through the `word-list` npm package.
+- City and town names come from GeoNames (https://www.geonames.org/), licensed CC BY 4.0, through the `all-the-cities` npm package.
+- Country, province, county, river, lake, sea and mountain names come from Natural Earth (https://www.naturalearthdata.com/), which is in the public domain.
 - Fonts: Press Start 2P and VT323, loaded from Google Fonts.
 - Game built with Claude.
