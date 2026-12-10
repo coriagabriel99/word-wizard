@@ -938,7 +938,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
     if (c.ice) res.notes.push('freezes its next attack');
     if (c.life) { res.heal = 3 * c.life; res.notes.push('heals you ' + res.heal); }
     if (e.weak && c[e.weak]) { total *= 2; res.notes.push('weak spot, double damage'); }
-    if (S.chain && word.charAt(0) === S.chain) { total *= 2; res.chain = true; res.notes.push('word chain, double damage'); }
+    if (S.chain && word.charAt(0) === S.chain) { total = Math.round(total * 1.5); res.chain = true; res.notes.push('word chain, 1.5x damage'); }
     if (e.armor) { total = Math.max(1, total - e.armor); res.notes.push('armor blocks ' + e.armor); }
     res.dmg = total;
     res.el = th || ELS.filter(function (k) { return c[k]; })[0] || null;
@@ -1553,7 +1553,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       '<ul><li>Tap letter tiles to spell a word, then cast it.</li>' +
       '<li>Rare letters and longer words hit harder.</li>' +
       '<li>Colored tiles carry fire, ice, storm, or life magic.</li>' +
-      '<li>Word chain: start a word with the last letter of your last word for double damage.</li>' +
+      '<li>Word chain: start a word with the last letter of your last word for 1.5x damage.</li>' +
       '<li>After each win, choose an upgrade.</li></ul>' +
       '<h2 class="sub">Choose your difficulty</h2>' +
       '<div class="picks">' + MODES.map(function (m) {
@@ -1615,7 +1615,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       '<p class="foeinfo"><b>' + e.n + ':</b> ' + e.d + ' ' + next + '</p>' +
       '<p class="msg" aria-live="polite">' + S.msg + '</p>' +
       '<p class="chainline">' + (S.chain
-        ? 'Word chain: start with <b class="cl">' + S.chain.toUpperCase() + '</b> for double damage.'
+        ? 'Word chain: start with <b class="cl">' + S.chain.toUpperCase() + '</b> for 1.5x damage.'
         : 'Word chain: your first word starts the chain.') + '</p>' +
       '<div class="stick' + (S.rackSize >= 8 ? ' many' : '') + '" style="--cnt:' + S.rackSize + '" aria-label="Your word">' + stick + '</div>' +
       '<p class="preview" aria-live="polite">' + preview + '</p>' +
@@ -1637,7 +1637,7 @@ h1, h2, .tile, .cast, .float { font-family: "Press Start 2P", "Courier New", mon
       '<li><span class="dot" style="background:var(--life)"></span>Life tiles heal you for 3.</li>' +
       '<li>Power words: a word about fire, ice, storms, or healing casts that element at double strength, even with plain tiles. Try BLAZE, FROST, BOLT, or HEAL.</li>' +
       '<li>Hitting an enemy with the element it is weak to doubles your damage.</li>' +
-      '<li>Word chain: start a word with the last letter of the word you cast before it, and it deals double damage. After TROLL, a word that starts with L is doubled. The chain starts over with each new enemy.</li>' +
+      '<li>Word chain: start a word with the last letter of the word you cast before it, and it deals 1.5x damage. After TROLL, a word that starts with L gets the bonus. The chain starts over with each new enemy.</li>' +
       '<li>Bosses have a special attack that messes with your tiles. The Grammar Golem\u2019s slam turns 2 of them to stone for a turn, and the Lexicon Dragon\u2019s fire breath burns up 2 of the tiles you did not use. You get a warning the turn before, and a frozen boss misses its turn.</li>' +
       '</ul></details>';
   }
