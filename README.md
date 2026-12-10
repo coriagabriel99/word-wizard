@@ -19,7 +19,7 @@ You can also download both files into one folder and open `index.html` in a brow
 - Colored tiles carry magic: fire burns, ice freezes the enemy's next attack, storm boosts the whole word, and life heals you.
 - Words about an element, such as BLAZE, FROST, BOLT or HEAL, cast that element at double strength.
 - Most enemies are weak to one element, which doubles your damage.
-- Word chain: start a word with the last letter of the word you cast before it, and it deals double damage. After TROLL, a word that starts with L is doubled. The chain starts over with each new enemy.
+- Word chain: start a word with the last letter of the word you cast before it, and it deals 1.5x damage. After TROLL, a word that starts with L gets the bonus. The chain starts over with each new enemy.
 - Bosses have a special attack that messes with your tiles. Every third turn the Grammar Golem's slam turns 2 of them to stone for a turn, and every other turn the Lexicon Dragon's fire breath burns up 2 of the tiles you did not use. The game warns you the turn before, and a frozen boss misses its turn.
 - After each win, choose an upgrade.
 
